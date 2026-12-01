@@ -1,19 +1,36 @@
 <div align="center">
+<h1>UGG: Unified Generative Geometry Model</h1>
+<h3>NeurIPS 2026</h3>
 
-# UGG
+<a href="https://arxiv.org/abs/2611.14440"><img src="https://img.shields.io/badge/arXiv-2611.14440-b31b1b" height="20" alt="arXiv"></a>
+<a href="https://ugg-model.github.io/"><img src="https://img.shields.io/badge/Project-Website-green" height="20" alt="Project Page"></a>
+<a href="https://huggingface.co/amanim71/UGG"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Model-blue" height="20" alt="Model"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-lightgrey" height="20" alt="License"></a>
 
-One video diffusion model that predicts **RGB, depth and camera rays** for every frame of a clip.
+[Amani Kiruga](https://amanikiruga.github.io/)<sup>1\*</sup>, [Zhiyi Li](https://sky-lzy.github.io/)<sup>2\*</sup>, [Ruojin Cai](https://ruojincai.github.io/)<sup>1\*</sup>, [Hansen Lillemark](https://hansenlillemark.com/)<sup>3</sup>, [Xiaoshan Wu](https://candy-crusher.github.io/xiaoshanwu.github.io/)<sup>1</sup>, [Ayush Tewari](https://ayushtewari.com/)<sup>4</sup>, [Yilun Du](https://yilundu.github.io/)<sup>1</sup>
 
+<sup>1</sup>Harvard University &nbsp; <sup>2</sup>MIT &nbsp; <sup>3</sup>UC San Diego &nbsp; <sup>4</sup>University of Cambridge &nbsp;&nbsp; \* Equal contribution
 </div>
+
+<p align="center">
+  <img src="assets/teaser.gif" width="100%" alt="UGG: video, image, first/last frame, camera, depth and text to 4D">
+</p>
+
+## Overview
+
+**UGG** is one video diffusion model that generates **RGB, depth and camera rays** for every frame
+of a clip. Because it is trained with any subset of frames and modalities given as clean inputs,
+a single checkpoint does video → 4D, image (+ cameras) → 4D, first/last frame (+ cameras) → 4D,
+text → 4D, cameras → 4D and depth → 4D, and can learn from datasets that each have only some of
+these annotations.
+
+### How it works
 
 UGG fine-tunes Wan2.2-TI2V-5B into a mixture-of-transformers with three experts:
 RGB, camera rays (Plücker direction and moment) and depth. They share self-attention over the
 concatenated sequence `[rgb | ray | depth]`. Training uses diffusion forcing: any subset of
-frames and modalities can be clean (given), and the model generates the rest. One checkpoint
-therefore handles:
-
-video → 4D, image (+ cameras) → 4D, first/last frame (+ cameras) → 4D, text → 4D,
-cameras → 4D and depth → 4D (see [the six tasks](#the-six-tasks)).
+frames and modalities can be clean (given), and the model generates the rest
+(see [the six tasks](#the-six-tasks)).
 
 The code layout follows [Large Video Planner](https://github.com/buoyancy99/large-video-planner):
 Hydra configs in `configurations/`, Lightning modules in `algorithms/`, data in `datasets/`,
@@ -22,7 +39,7 @@ and the training loop in `experiments/`, all launched by `main.py`.
 ```
 UGG/
 ├── ugg/                  inference API: UGG.from_pretrained(), the six tasks, camera + depth coding, video IO, camera-path videos
-├── assets/               sample scenes for every task (Bonn, RE10K, DL3DV) + text prompts
+├── assets/               sample scenes for every task (Bonn, RE10K, DL3DV), text prompts, teaser
 ├── infer.py              command-line inference (Hydra)
 ├── main.py               training entry point (Hydra + Lightning), as in LVP
 ├── algorithms/wan/       the model (wan_t2v_ray_depth_mot_concat_5b.py) and Wan modules
@@ -38,7 +55,7 @@ UGG/
 └── tests/
 ```
 
-# Checkpoints
+## Checkpoints
 
 | | path |
 |---|---|
@@ -56,7 +73,7 @@ hf download Wan-AI/Wan2.2-TI2V-5B --include "config.json" --include "Wan2.2_VAE.
 python -c 'from transformers import AutoTokenizer; AutoTokenizer.from_pretrained("google/umt5-xxl")'
 ```
 
-# Environment setup
+## Environment setup
 
 ```bash
 conda create -n ugg python=3.12 && conda activate ugg
@@ -82,7 +99,7 @@ export HF_HUB_OFFLINE=1            # optional: for compute nodes without interne
 
 Inference needs one 80 GB GPU (about 40 GB peak; add 11 GB for T5 when using prompts).
 
-# Inference
+## Inference
 
 ### The six tasks
 
@@ -231,7 +248,7 @@ python infer.py task=depth      depth=assets/dl3dv_treatment_room/depth.npz algo
 | `dit_bf16` | true | runs the DiT in bf16. |
 
 
-# Training
+## Training
 
 ### Smoke test (one GPU, a few minutes)
 
@@ -305,7 +322,7 @@ python -m main +name=full_smoke experiment=ugg_train algorithm=ugg dataset=dummy
   (`train_release.sbatch` does this automatically on requeue).
 - Logging: set `wandb.entity` in [configurations/config.yaml](configurations/config.yaml), or `wandb.mode=disabled`.
 
-# Tests
+## Tests
 
 ```bash
 python tests/test_cpu.py                                # CPU: imports, configs, video IO, depth decode, cameras
@@ -313,13 +330,13 @@ python tests/gpu_smoke.py                               # GPU: all six tasks on 
 python tests/test_flash_attention.py                    # GPU: optional FA2 forward/backward numerical checks; requires FA2
 ```
 
-# Intended Use and Responsible Use
+## Intended Use and Responsible Use
 UGG is intended for research on video generation and 4D scene understanding.
 Outputs may contain inaccurate geometry or synthetic content. Users should
 disclose generated content and avoid deceptive, privacy-invasive, or
 safety-critical applications without independent validation.
 
-# Acknowledgements
+## Acknowledgements
 
 This repo is forked from [Boyuan Chen](https://boyuan.space/)'s research template
 [repo](https://github.com/buoyancy99/research-template). By its MIT license, you must keep the
@@ -328,5 +345,19 @@ above sentence in `README.md` and the `LICENSE` file to credit the author. The m
 [Large Video Planner](https://github.com/buoyancy99/large-video-planner). The sample scenes in
 `assets/` come from the Bonn RGB-D Dynamic, RealEstate10K and DL3DV-10K datasets.
 
+## Citation
 
+```bibtex
+@inproceedings{kiruga2026ugg,
+  title     = {{UGG}: Unified Generative Geometry Model},
+  author    = {Kiruga, Amani and Li, Zhiyi and Cai, Ruojin and
+               Lillemark, Hansen and Wu, Xiaoshan and Tewari, Ayush and Du, Yilun},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2026}
+}
+```
 
+## License
+
+The code and weights are released under the [MIT license](LICENSE). The weights are fine-tuned
+from [Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) (Apache 2.0).
